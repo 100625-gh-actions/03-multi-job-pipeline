@@ -1,0 +1,115 @@
+# ============================================================
+# Workflow: Multi-Job Pipeline
+# ============================================================
+# This workflow demonstrates parallel and sequential jobs.
+#
+# Pipeline structure:
+#
+#   lint ──┐
+#          ├──> build
+#   test ──┘
+#
+# - "lint" and "test" run IN PARALLEL (no dependency between them)
+# - "build" runs only AFTER both lint and test succeed (uses needs:)
+#
+# Key concepts demonstrated:
+#   - Multiple jobs in one workflow
+#   - Parallel execution (default behavior)
+#   - Sequential execution with `needs:`
+#   - Job-level naming for readable Actions UI
+# ============================================================
+
+name: Multi-Job Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ============================================================
+  # Job 1: LINT
+  # Checks code quality and formatting.
+  # Runs in PARALLEL with the test job (no `needs:` specified).
+  # ============================================================
+  lint:
+    name: "Lint Code"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install linter
+        run: pip install ruff
+
+      # ruff check will exit with code 1 if it finds issues,
+      # which will cause this job (and the pipeline) to fail.
+      - name: Run linter
+        run: ruff check .
+
+  # ============================================================
+  # Job 2: TEST
+  # Runs the test suite.
+  # Runs in PARALLEL with the lint job (no `needs:` specified).
+  # ============================================================
+  test:
+    name: "Run Tests"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest --verbose
+
+  # ============================================================
+  # Job 3: BUILD
+  # Simulates a build/package step.
+  # Runs only AFTER both lint and test pass successfully.
+  # The `needs:` keyword creates this dependency.
+  # ============================================================
+  build:
+    name: "Build Application"
+    runs-on: ubuntu-latest
+    # This is the key line: build depends on BOTH lint and test.
+    # If either lint or test fails, build will be skipped.
+    needs: [lint, test]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # In a real project, this might build a Docker image,
+      # create a package, or compile code.
+      - name: Simulate build
+        run: |
+          echo "================================================"
+          echo "  Both lint and test passed!"
+          echo "  Building the application..."
+          echo "================================================"
+          echo ""
+          echo "Collecting source files..."
+          ls -la *.py
+          echo ""
+          echo "Build complete! (This is a simulation)"
